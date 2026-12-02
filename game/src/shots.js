@@ -90,7 +90,7 @@ function stageOver(run, input) {
 function stageTitle(run, input) {
   run.best = 3410;
   run.screen = 'title';
-  stepFrames(run, input, 90);
+  stepFrames(run, input, 24);
   input.aimX = 640;
   input.aimY = 300;
 }

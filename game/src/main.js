@@ -20,8 +20,7 @@ import {
 } from './hud.js';
 
 const BEST_KEY = 'snatchpond-best-v1';
-const EXTRA_LIFE_EVERY = 1200;
-const MAX_LIVES = 6;
+const EXTRA_LIFE_EVERY = RUN.extraLifeBase;
 
 function loadBest() {
   if (typeof localStorage === 'undefined') return 0;
@@ -62,6 +61,7 @@ export function createRun(seed) {
     catchesThisPond: 0,
     totalCatches: 0,
     nextExtraLife: EXTRA_LIFE_EVERY,
+    extraLivesEarned: 0,
     catchDistance: 0,
   };
 }
@@ -101,6 +101,7 @@ export function startRun(run) {
   run.heron = null;
   run.totalCatches = 0;
   run.nextExtraLife = EXTRA_LIFE_EVERY;
+  run.extraLivesEarned = 0;
   startPond(run, 1);
   playWaveHorn();
 }
@@ -109,6 +110,12 @@ export function endRun(run, reason) {
   run.screen = 'over';
   run.deathReason = reason;
   run.particles.texts = [];
+  run.particles.sparks = [];
+  run.particles.ripples = [];
+  run.prey = [];
+  run.tongue.phase = 'idle';
+  run.tongue.caught = null;
+  run.heron = null;
   if (run.score > run.best) {
     run.best = run.score;
     saveBest(run.best);
@@ -150,9 +157,10 @@ function deliverCatch(run) {
   if (prey.kind === 'golden') playGoldenChime();
   else playCatchPop(run.combo);
 
-  if (run.score >= run.nextExtraLife) {
-    run.nextExtraLife += EXTRA_LIFE_EVERY;
-    if (run.lives < MAX_LIVES) {
+  if (run.score >= run.nextExtraLife && run.extraLivesEarned < RUN.extraLifeMax) {
+    run.extraLivesEarned += 1;
+    run.nextExtraLife += Math.round(RUN.extraLifeBase * RUN.extraLifeGrowth ** run.extraLivesEarned);
+    if (run.lives < RUN.maxLives) {
       run.lives += 1;
       addFloatingText(run.particles, FROG.mouthX, FROG.mouthY - 120, 'EXTRA LIFE', PALETTE.frogBody);
     }
@@ -270,15 +278,19 @@ function drawRun(ctx, run, input) {
   }
   const blink = run.invulnerableTimer > 0 && Math.floor(run.time * 14) % 2 === 0;
   const squash = run.tongue.phase === 'extending' ? Math.max(0, 1 - tongueDistance(run.tongue) / 90) : 0;
-  if (!blink) drawFrog(ctx, input.aimX, input.aimY, run.tongue.phase !== 'idle', run.hurtTimer > 0, squash, run.missFlashTimer > 0);
+  if (!blink && run.screen !== 'over') drawFrog(ctx, input.aimX, input.aimY, run.tongue.phase !== 'idle', run.hurtTimer > 0, squash, run.missFlashTimer > 0);
   drawTelegraphOverlay(ctx, run.heron, run.time);
   drawParticles(ctx, run.particles);
 
-  drawScoreTop(ctx, run.score);
-  drawLivesCorner(ctx, Math.max(0, run.lives));
-  drawPondBadge(ctx, run.pond);
-  drawComboBadge(ctx, run.combo, run.comboTimer / RUN.comboWindowSeconds);
-  if (run.spec.boss && run.screen === 'play') drawBossProgress(ctx, run.catchesThisPond, run.spec.quota);
+  if (run.screen !== 'title') {
+    drawScoreTop(ctx, run.score);
+    drawLivesCorner(ctx, Math.max(0, run.lives));
+    drawPondBadge(ctx, run.pond);
+    if (run.bannerTimer <= 0) {
+      drawComboBadge(ctx, run.combo, run.comboTimer / RUN.comboWindowSeconds);
+      if (run.spec.boss && run.screen === 'play') drawBossProgress(ctx, run.catchesThisPond, run.spec.quota);
+    }
+  }
   if (isMuted()) {
     ctx.font = 'bold 20px system-ui, sans-serif';
     ctx.textAlign = 'right';
@@ -293,7 +305,10 @@ function drawRun(ctx, run, input) {
   }
 
   if (run.screen === 'title') drawTitleScreen(ctx, run.best, run.time);
-  if (run.screen === 'over') drawGameOver(ctx, run.score, run.best, run.pondsCleared, run.deathReason);
+  if (run.screen === 'over') {
+    drawGameOver(ctx, run.score, run.best, run.pondsCleared, run.deathReason);
+    drawFrog(ctx, FROG.mouthX, FROG.mouthY - 240, false, true, 0, false);
+  }
   if (run.paused) drawPaused(ctx);
 }
 

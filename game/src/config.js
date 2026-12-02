@@ -25,6 +25,10 @@ export const RUN = {
   comboCap: 5,
   comboWindowSeconds: 4,
   invulnerableSeconds: 1.2,
+  extraLifeBase: 1200,
+  extraLifeGrowth: 1.6,
+  extraLifeMax: 3,
+  maxLives: 6,
 };
 
 export const PREY_KINDS = {

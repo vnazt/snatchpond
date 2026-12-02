@@ -150,7 +150,7 @@ export function drawTongue(ctx, tipX, tipY, caughtKind, time = 0, extending = fa
     tipX += Math.sin(time * 60) * 2.2;
     tipY += Math.cos(time * 53) * 2.2;
   }
-  const wobble = extending ? Math.sin(time * 46) * 4 : 0;
+  const wobble = extending ? Math.sin(time * 46) * 7 : 0;
   ctx.strokeStyle = PALETTE.tongue;
   ctx.lineCap = 'round';
   const segments = [

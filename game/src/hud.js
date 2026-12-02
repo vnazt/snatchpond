@@ -35,7 +35,7 @@ export function drawLivesCorner(ctx, lives) {
     ctx.arc(x + 7, y - 12, 3, 0, Math.PI * 2);
     ctx.fill();
   }
-  shadowText(ctx, 'LIVES', 52, 92, 20, 'rgba(255,255,255,0.85)', 'left');
+  if (lives > 0) shadowText(ctx, 'LIVES', 52, 92, 20, 'rgba(255,255,255,0.85)', 'left');
 }
 
 export function drawPondBadge(ctx, pond) {
@@ -101,15 +101,15 @@ export function drawTitleScreen(ctx, best, time) {
 }
 
 export function drawGameOver(ctx, score, best, pondsCleared, reason) {
-  ctx.fillStyle = 'rgba(4, 18, 26, 0.72)';
+  ctx.fillStyle = 'rgba(4, 18, 26, 0.66)';
   ctx.fillRect(0, 0, FIELD.width, FIELD.height);
-  shadowText(ctx, 'THE POND GOES QUIET', FIELD.width / 2, 210, 64, '#ffffff');
-  if (reason) shadowText(ctx, reason, FIELD.width / 2, 262, 30, PALETTE.danger);
-  shadowText(ctx, 'FINAL SCORE', FIELD.width / 2, 340, 30, 'rgba(255,255,255,0.85)');
-  shadowText(ctx, `${score}`, FIELD.width / 2, 430, 96, PALETTE.combo);
-  shadowText(ctx, `BEST ${best} · PONDS CLEARED ${pondsCleared}`, FIELD.width / 2, 492, 28, PALETTE.sunsetSoft);
-  shadowText(ctx, 'R — INSTANT RESTART', FIELD.width / 2, 570, 34, '#ffffff');
-  shadowText(ctx, 'CLICK or SPACE also restarts', FIELD.width / 2, 608, 22, 'rgba(255,255,255,0.75)');
+  shadowText(ctx, 'THE POND GOES QUIET', FIELD.width / 2, 180, 64, '#ffffff');
+  if (reason) shadowText(ctx, reason, FIELD.width / 2, 230, 30, PALETTE.danger);
+  shadowText(ctx, 'FINAL SCORE', FIELD.width / 2, 305, 30, 'rgba(255,255,255,0.85)');
+  shadowText(ctx, `${score}`, FIELD.width / 2, 390, 96, PALETTE.combo);
+  shadowText(ctx, `BEST ${best} · PONDS CLEARED ${pondsCleared}`, FIELD.width / 2, 448, 28, PALETTE.sunsetSoft);
+  shadowText(ctx, 'R — INSTANT RESTART', FIELD.width / 2, 518, 34, '#ffffff');
+  shadowText(ctx, 'CLICK or SPACE also restarts', FIELD.width / 2, 552, 22, 'rgba(255,255,255,0.75)');
 }
 
 export function drawPaused(ctx) {
