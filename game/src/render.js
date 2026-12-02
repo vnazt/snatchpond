@@ -92,52 +92,81 @@ function drawLilyPad(ctx, x, y, r) {
   ctx.stroke();
 }
 
-export function drawAimGuide(ctx, aimX, aimY, rangeLeft) {
+export function drawAimGuide(ctx, aimX, aimY, rangeLeft, missFlash = false) {
   const dx = aimX - FROG.mouthX;
   const dy = aimY - FROG.mouthY;
   const dist = Math.hypot(dx, dy) || 1;
   const reach = Math.min(dist, rangeLeft);
   const ex = FROG.mouthX + (dx / dist) * reach;
   const ey = FROG.mouthY + (dy / dist) * reach;
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
-  ctx.lineWidth = 3;
   ctx.setLineDash([2, 12]);
+  ctx.strokeStyle = 'rgba(2, 20, 26, 0.55)';
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  ctx.moveTo(FROG.mouthX, FROG.mouthY);
+  ctx.lineTo(ex, ey);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+  ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.moveTo(FROG.mouthX, FROG.mouthY);
   ctx.lineTo(ex, ey);
   ctx.stroke();
   ctx.setLineDash([]);
-  ctx.strokeStyle = 'rgba(255, 230, 109, 0.85)';
-  ctx.lineWidth = 3;
+  const outOfRange = dist > rangeLeft;
+  const reticle = missFlash ? PALETTE.danger : outOfRange ? 'rgba(180, 190, 200, 0.9)' : 'rgba(255, 230, 109, 0.9)';
+  ctx.strokeStyle = reticle;
+  ctx.lineWidth = 3.5;
   ctx.beginPath();
-  ctx.arc(ex, ey, 12, 0, Math.PI * 2);
+  ctx.arc(ex, ey, 15, 0, Math.PI * 2);
   ctx.stroke();
   ctx.beginPath();
-  ctx.arc(ex, ey, 3, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(255, 230, 109, 0.9)';
+  ctx.arc(ex, ey, 3.5, 0, Math.PI * 2);
+  ctx.fillStyle = reticle;
   ctx.fill();
 }
 
-export function drawTongue(ctx, tipX, tipY, caughtKind) {
-  const midX = (FROG.mouthX + tipX) / 2;
+function tonguePoint(t, tipX, tipY, wobble) {
+  const midX = (FROG.mouthX + tipX) / 2 + wobble;
   const midY = (FROG.mouthY + tipY) / 2 + 14;
+  const a = 1 - t;
+  return {
+    x: a * a * FROG.mouthX + 2 * a * t * midX + t * t * tipX,
+    y: a * a * FROG.mouthY + 2 * a * t * midY + t * t * tipY,
+  };
+}
+
+export function drawTongue(ctx, tipX, tipY, caughtKind, time = 0, extending = false) {
+  const wobble = extending ? Math.sin(time * 46) * 4 : 0;
   ctx.strokeStyle = PALETTE.tongue;
-  ctx.lineWidth = 13;
   ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(FROG.mouthX, FROG.mouthY);
-  ctx.quadraticCurveTo(midX, midY, tipX, tipY);
-  ctx.stroke();
+  const segments = [
+    { from: 0, to: 0.42, width: 16 },
+    { from: 0.42, to: 0.76, width: 12 },
+    { from: 0.76, to: 1, width: 8 },
+  ];
+  for (const segment of segments) {
+    const start = tonguePoint(segment.from, tipX, tipY, wobble);
+    const end = tonguePoint(segment.to, tipX, tipY, wobble);
+    ctx.lineWidth = segment.width;
+    ctx.beginPath();
+    ctx.moveTo(start.x, start.y);
+    ctx.lineTo(end.x, end.y);
+    ctx.stroke();
+  }
   ctx.fillStyle = PALETTE.tongueTip;
   ctx.beginPath();
-  ctx.arc(tipX, tipY, 15, 0, Math.PI * 2);
+  ctx.arc(tipX, tipY, 14, 0, Math.PI * 2);
   ctx.fill();
   if (caughtKind) drawPreySprite(ctx, caughtKind, tipX, tipY, 0, 0);
 }
 
-export function drawFrog(ctx, aimX, aimY, mouthOpen, hurtFlash) {
+export function drawFrog(ctx, aimX, aimY, mouthOpen, hurtFlash, squash = 0, sadMouth = false) {
   const lookX = Math.max(-6, Math.min(6, (aimX - FROG.x) / 60));
   const lookY = Math.max(-4, Math.min(4, (aimY - FROG.y) / 60));
+  const bodyRx = 58 * (1 + squash * 0.12);
+  const bodyRy = 46 * (1 - squash * 0.18);
+  const bodyY = FROG.y + squash * 5;
 
   ctx.fillStyle = hurtFlash ? '#ff8a80' : PALETTE.frogDark;
   ctx.beginPath();
@@ -147,7 +176,7 @@ export function drawFrog(ctx, aimX, aimY, mouthOpen, hurtFlash) {
 
   ctx.fillStyle = hurtFlash ? '#ffb3ab' : PALETTE.frogBody;
   ctx.beginPath();
-  ctx.ellipse(FROG.x, FROG.y, 58, 46, 0, 0, Math.PI * 2);
+  ctx.ellipse(FROG.x, bodyY, bodyRx, bodyRy, 0, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.fillStyle = PALETTE.frogBelly;
@@ -184,6 +213,9 @@ export function drawFrog(ctx, aimX, aimY, mouthOpen, hurtFlash) {
     ctx.ellipse(FROG.mouthX, FROG.mouthY + 8, 22, 13, 0, 0, Math.PI * 2);
     ctx.fillStyle = '#7a2340';
     ctx.fill();
+  } else if (sadMouth) {
+    ctx.arc(FROG.x, FROG.y + 6, 20, Math.PI * 1.2, Math.PI * 1.8);
+    ctx.stroke();
   } else {
     ctx.arc(FROG.x, FROG.y - 16, 34, 0.25, Math.PI - 0.25);
     ctx.stroke();

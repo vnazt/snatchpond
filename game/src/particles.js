@@ -21,7 +21,9 @@ export function burstSparks(particles, x, y, color, count = 14) {
 }
 
 export function addRipple(particles, x, y) {
-  particles.ripples.push({ x, y, radius: 6, age: 0, life: 0.6 });
+  particles.ripples.push({ x, y, radius: 6, age: 0, life: 0.55 });
+  particles.ripples.push({ x, y, radius: 16, age: 0, life: 0.7 });
+  particles.ripples.push({ x, y, radius: 26, age: 0, life: 0.85 });
 }
 
 export function addFloatingText(particles, x, y, text, color) {

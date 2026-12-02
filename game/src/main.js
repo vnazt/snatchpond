@@ -55,6 +55,7 @@ export function createRun(seed) {
     reasonTimer: 0,
     hurtTimer: 0,
     invulnerableTimer: 0,
+    missFlashTimer: 0,
     paused: false,
     spec: pondSpec(1),
     spawnTimer: 0,
@@ -92,6 +93,7 @@ export function startRun(run) {
   run.reasonTimer = 0;
   run.hurtTimer = 0;
   run.invulnerableTimer = 0;
+  run.missFlashTimer = 0;
   run.paused = false;
   run.tongue = createTongue();
   run.particles = createParticles();
@@ -192,6 +194,7 @@ export function stepRun(run, input, dt) {
   if (run.reasonTimer > 0) run.reasonTimer -= dt;
   if (run.hurtTimer > 0) run.hurtTimer -= dt;
   if (run.invulnerableTimer > 0) run.invulnerableTimer -= dt;
+  if (run.missFlashTimer > 0) run.missFlashTimer -= dt;
   if (run.comboTimer > 0) {
     run.comboTimer -= dt;
     if (run.comboTimer <= 0) run.combo = 0;
@@ -242,8 +245,11 @@ export function stepRun(run, input, dt) {
   if (run.screen === 'play') resolveTongueContact(run);
   if (tongueEvent === 'delivered') deliverCatch(run);
   if (tongueEvent === 'missed') {
-    addRipple(run.particles, run.tongue.targetX, Math.max(run.tongue.targetY, 330));
+    const splashY = Math.max(run.tongue.targetY, 330);
+    addRipple(run.particles, run.tongue.targetX, splashY);
+    burstSparks(run.particles, run.tongue.targetX, splashY, '#bfe9ff', 10);
     playMissSplash();
+    run.missFlashTimer = 0.35;
     run.combo = 0;
     run.comboTimer = 0;
   }
@@ -255,13 +261,14 @@ function drawRun(ctx, run, input) {
   if (run.heron) drawHeron(ctx, run.heron, run.time);
   for (const prey of run.prey) drawPreySprite(ctx, prey.kind, prey.x, prey.y, run.time, prey.phase);
   if (run.screen === 'play' && run.tongue.phase === 'idle' && !run.paused) {
-    drawAimGuide(ctx, input.aimX, input.aimY, TONGUE.maxRange);
+    drawAimGuide(ctx, input.aimX, input.aimY, TONGUE.maxRange, run.missFlashTimer > 0);
   }
   if (run.tongue.phase !== 'idle') {
-    drawTongue(ctx, run.tongue.tipX, run.tongue.tipY, run.tongue.caught?.kind || null);
+    drawTongue(ctx, run.tongue.tipX, run.tongue.tipY, run.tongue.caught?.kind || null, run.time, run.tongue.phase === 'extending');
   }
   const blink = run.invulnerableTimer > 0 && Math.floor(run.time * 14) % 2 === 0;
-  if (!blink) drawFrog(ctx, input.aimX, input.aimY, run.tongue.phase !== 'idle', run.hurtTimer > 0);
+  const squash = run.tongue.phase === 'extending' ? Math.max(0, 1 - tongueDistance(run.tongue) / 90) : 0;
+  if (!blink) drawFrog(ctx, input.aimX, input.aimY, run.tongue.phase !== 'idle', run.hurtTimer > 0, squash, run.missFlashTimer > 0);
   drawParticles(ctx, run.particles);
 
   drawScoreTop(ctx, run.score);
@@ -287,13 +294,25 @@ function drawRun(ctx, run, input) {
   if (run.paused) drawPaused(ctx);
 }
 
-function boot() {
+async function boot() {
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
   const input = createInput(canvas);
   const params = new URLSearchParams(location.search);
   const seed = Number(params.get('seed') || 20261202);
   const run = createRun(seed);
+
+  const shot = params.get('shot');
+  if (shot) {
+    const { stageShot } = await import('./shots.js');
+    stageShot(shot, run, input);
+    drawRun(ctx, run, input);
+    requestAnimationFrame(() => {
+      drawRun(ctx, run, input);
+      window.__shotReady = true;
+    });
+    return;
+  }
 
   let accumulator = 0;
   let last = performance.now();
