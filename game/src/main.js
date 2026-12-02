@@ -13,7 +13,7 @@ import {
 import { attachCatch, createTongue, fireTongue, stickTongue, tongueDistance, updateTongue } from './tongue.js';
 import { findTongueCatch, preyEscaped, spawnPrey, updatePrey } from './prey.js';
 import { createHeron, heronStrikeHits, pondSpec, updateHeron } from './waves.js';
-import { drawAimGuide, drawFrog, drawHeron, drawPondScene, drawPreySprite, drawTongue } from './render.js';
+import { drawAimGuide, drawFrog, drawHeron, drawPondScene, drawPreySprite, drawTelegraphOverlay, drawTongue } from './render.js';
 import {
   drawBossProgress, drawComboBadge, drawDeathReason, drawGameOver, drawLivesCorner, drawPaused,
   drawPondBadge, drawScoreTop, drawTitleScreen, drawWaveBanner,
@@ -108,6 +108,7 @@ export function startRun(run) {
 export function endRun(run, reason) {
   run.screen = 'over';
   run.deathReason = reason;
+  run.particles.texts = [];
   if (run.score > run.best) {
     run.best = run.score;
     saveBest(run.best);
@@ -261,14 +262,16 @@ function drawRun(ctx, run, input) {
   if (run.heron) drawHeron(ctx, run.heron, run.time);
   for (const prey of run.prey) drawPreySprite(ctx, prey.kind, prey.x, prey.y, run.time, prey.phase);
   if (run.screen === 'play' && run.tongue.phase === 'idle' && !run.paused) {
-    drawAimGuide(ctx, input.aimX, input.aimY, TONGUE.maxRange, run.missFlashTimer > 0);
+    const waspAtAim = run.prey.some((prey) => prey.kind === 'wasp' && Math.hypot(prey.x - input.aimX, prey.y - input.aimY) < 40);
+    drawAimGuide(ctx, input.aimX, input.aimY, TONGUE.maxRange, run.missFlashTimer > 0, waspAtAim);
   }
   if (run.tongue.phase !== 'idle') {
-    drawTongue(ctx, run.tongue.tipX, run.tongue.tipY, run.tongue.caught?.kind || null, run.time, run.tongue.phase === 'extending');
+    drawTongue(ctx, run.tongue.tipX, run.tongue.tipY, run.tongue.caught?.kind || null, run.time, run.tongue.phase === 'extending', run.tongue.phase === 'sticky');
   }
   const blink = run.invulnerableTimer > 0 && Math.floor(run.time * 14) % 2 === 0;
   const squash = run.tongue.phase === 'extending' ? Math.max(0, 1 - tongueDistance(run.tongue) / 90) : 0;
   if (!blink) drawFrog(ctx, input.aimX, input.aimY, run.tongue.phase !== 'idle', run.hurtTimer > 0, squash, run.missFlashTimer > 0);
+  drawTelegraphOverlay(ctx, run.heron, run.time);
   drawParticles(ctx, run.particles);
 
   drawScoreTop(ctx, run.score);

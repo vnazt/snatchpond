@@ -44,7 +44,7 @@ function patternOffset(prey) {
     return (zig < 1 ? zig : 2 - zig) * 88 - 44;
   }
   if (prey.kind === 'beetle') return Math.sin(t * 0.9 + prey.phase) * 8;
-  return Math.sin(t * 2.6 + prey.phase) * 22;
+  return Math.sin(t * 2.6 + prey.phase) * 22 + Math.sin(t * 23 + prey.phase * 3) * 4;
 }
 
 export function updatePrey(prey, dt) {

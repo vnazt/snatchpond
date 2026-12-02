@@ -92,7 +92,7 @@ function drawLilyPad(ctx, x, y, r) {
   ctx.stroke();
 }
 
-export function drawAimGuide(ctx, aimX, aimY, rangeLeft, missFlash = false) {
+export function drawAimGuide(ctx, aimX, aimY, rangeLeft, missFlash = false, waspWarning = false) {
   const dx = aimX - FROG.mouthX;
   const dy = aimY - FROG.mouthY;
   const dist = Math.hypot(dx, dy) || 1;
@@ -114,7 +114,7 @@ export function drawAimGuide(ctx, aimX, aimY, rangeLeft, missFlash = false) {
   ctx.stroke();
   ctx.setLineDash([]);
   const outOfRange = dist > rangeLeft;
-  const reticle = missFlash ? PALETTE.danger : outOfRange ? 'rgba(180, 190, 200, 0.9)' : 'rgba(255, 230, 109, 0.9)';
+  const reticle = missFlash || waspWarning ? PALETTE.danger : outOfRange ? 'rgba(180, 190, 200, 0.9)' : 'rgba(255, 230, 109, 0.9)';
   ctx.strokeStyle = reticle;
   ctx.lineWidth = 3.5;
   ctx.beginPath();
@@ -124,6 +124,15 @@ export function drawAimGuide(ctx, aimX, aimY, rangeLeft, missFlash = false) {
   ctx.arc(ex, ey, 3.5, 0, Math.PI * 2);
   ctx.fillStyle = reticle;
   ctx.fill();
+  if (waspWarning) {
+    ctx.font = 'bold 26px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = PALETTE.hudShadow;
+    ctx.strokeText('!', ex, ey - 24);
+    ctx.fillStyle = PALETTE.danger;
+    ctx.fillText('!', ex, ey - 24);
+  }
 }
 
 function tonguePoint(t, tipX, tipY, wobble) {
@@ -136,7 +145,11 @@ function tonguePoint(t, tipX, tipY, wobble) {
   };
 }
 
-export function drawTongue(ctx, tipX, tipY, caughtKind, time = 0, extending = false) {
+export function drawTongue(ctx, tipX, tipY, caughtKind, time = 0, extending = false, sticky = false) {
+  if (sticky) {
+    tipX += Math.sin(time * 60) * 2.2;
+    tipY += Math.cos(time * 53) * 2.2;
+  }
   const wobble = extending ? Math.sin(time * 46) * 4 : 0;
   ctx.strokeStyle = PALETTE.tongue;
   ctx.lineCap = 'round';
@@ -158,6 +171,16 @@ export function drawTongue(ctx, tipX, tipY, caughtKind, time = 0, extending = fa
   ctx.beginPath();
   ctx.arc(tipX, tipY, 14, 0, Math.PI * 2);
   ctx.fill();
+  if (sticky) {
+    ctx.fillStyle = 'rgba(220, 245, 255, 0.8)';
+    for (let i = 0; i < 3; i += 1) {
+      const bx = tipX + Math.sin(time * 7 + i * 2.1) * 13;
+      const by = tipY - 8 - ((time * 26 + i * 9) % 20);
+      ctx.beginPath();
+      ctx.arc(bx, by, 3.4 - i * 0.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
   if (caughtKind) drawPreySprite(ctx, caughtKind, tipX, tipY, 0, 0);
 }
 
@@ -281,6 +304,12 @@ export function drawPreySprite(ctx, kind, x, y, time, phase) {
     ctx.fillStyle = '#ffecb3';
     ctx.beginPath(); ctx.arc(-6, -6, 2.6, 0, Math.PI * 2); ctx.arc(6, -6, 2.6, 0, Math.PI * 2); ctx.fill();
   } else if (kind === 'wasp') {
+    const aura = 1 + Math.sin(time * 9 + phase) * 0.18;
+    ctx.fillStyle = 'rgba(255, 60, 60, 0.22)';
+    ctx.beginPath(); ctx.arc(0, 0, 26 * aura, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 82, 82, 0.75)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(0, 0, 23 * aura, 0, Math.PI * 2); ctx.stroke();
     wing(-1, 30, 4); wing(1, 30, 4);
     ctx.fillStyle = '#fdd835';
     ctx.beginPath(); ctx.ellipse(0, 0, 15, 11, 0, 0, Math.PI * 2); ctx.fill();
@@ -298,7 +327,7 @@ export function drawPreySprite(ctx, kind, x, y, time, phase) {
 
 export function drawHeron(ctx, heron, time) {
   const x = heron.x;
-  const y = 120 + Math.sin(time * 1.4) * 8;
+  const y = 182 + Math.sin(time * 1.4) * 8;
   ctx.fillStyle = '#263238';
   ctx.beginPath();
   ctx.ellipse(x, y, 74, 30, 0, 0, Math.PI * 2);
@@ -331,19 +360,7 @@ export function drawHeron(ctx, heron, time) {
   ctx.arc(x + 92, y + 34, 4, 0, Math.PI * 2);
   ctx.fill();
 
-  if (heron.phase === 'telegraph') {
-    const shrink = 1 - heron.timer / heron.telegraphSeconds;
-    const radius = 130 - shrink * 70;
-    ctx.strokeStyle = 'rgba(255, 82, 82, 0.9)';
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.ellipse(heron.strikeX, heron.strikeY, radius, radius * 0.4, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.strokeStyle = 'rgba(255, 82, 82, 0.45)';
-    ctx.beginPath();
-    ctx.ellipse(heron.strikeX, heron.strikeY, 60, 24, 0, 0, Math.PI * 2);
-    ctx.stroke();
-  } else if (heron.phase === 'strike') {
+  if (heron.phase === 'strike') {
     ctx.strokeStyle = '#ffb300';
     ctx.lineWidth = 8;
     ctx.beginPath();
@@ -351,4 +368,29 @@ export function drawHeron(ctx, heron, time) {
     ctx.lineTo(heron.strikeX, heron.strikeY);
     ctx.stroke();
   }
+}
+
+export function drawTelegraphOverlay(ctx, heron, time) {
+  if (!heron || heron.phase !== 'telegraph') return;
+  const fraction = Math.min(1, heron.timer / heron.telegraphSeconds);
+  const radius = 150 - fraction * 85;
+  ctx.strokeStyle = 'rgba(255, 82, 82, 0.95)';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.ellipse(heron.strikeX, heron.strikeY, radius, radius * 0.42, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255, 82, 82, 0.5)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.ellipse(heron.strikeX, heron.strikeY, 62, 26, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeStyle = '#ffd23e';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.arc(heron.strikeX, heron.strikeY - 86, 17, -Math.PI / 2, -Math.PI / 2 + fraction * Math.PI * 2);
+  ctx.stroke();
+  const pulse = 0.1 + 0.1 * Math.sin(time * (6 + fraction * 14));
+  ctx.strokeStyle = `rgba(255, 60, 60, ${pulse + fraction * 0.12})`;
+  ctx.lineWidth = 14;
+  ctx.strokeRect(7, 7, FIELD.width - 14, FIELD.height - 14);
 }
