@@ -4,6 +4,7 @@ let context = null;
 let muted = false;
 
 export function unlockAudio() {
+  if (typeof window === 'undefined') return;
   if (context === null) {
     const AudioCtor = window.AudioContext || window.webkitAudioContext;
     if (AudioCtor) context = new AudioCtor();
